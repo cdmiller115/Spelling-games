@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Snowy Spelling Fun</title>
+<style>
+:root{--bg:#eef6ff;--card:#ffffff;--ink:#14253d;--muted:#4a6485;--accent:#2f6fd0;--accent2:#9fd3f5;--ok:#2e8b57;--bad:#c0392b;--line:#cfe0f3;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b2d;--card:#182a44;--ink:#e8f1fc;--muted:#a9c3e3;--accent:#5a98f0;--accent2:#4aa3df;--ok:#7be0a0;--bad:#ff8b7b;--line:#2d4a70}}
+:root[data-theme="dark"]{--bg:#0f1b2d;--card:#182a44;--ink:#e8f1fc;--muted:#a9c3e3;--accent:#5a98f0;--accent2:#4aa3df;--ok:#7be0a0;--bad:#ff8b7b;--line:#2d4a70}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Comic Sans MS",system-ui,sans-serif;height:100%;overflow:hidden;display:flex;justify-content:center}
+main{height:100%;overflow-y:auto;overscroll-behavior:contain;width:100%;max-width:480px;padding:20px 16px 32px;text-align:center}
+h1{font-size:28px;margin:8px 0 4px}
+.sub{color:var(--muted);margin:0 0 18px}
+.big{font-size:64px;line-height:1}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;min-height:400px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}html,body{height:100%;overflow-anchor:none;overscroll-behavior:none}.card .sub{min-height:3em}.tiles{min-height:130px;align-content:flex-start}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:14px;padding:14px 20px;font-size:18px;font-weight:700;width:100%;margin:6px 0;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.btn.alt{background:var(--accent2);color:#0d1f33}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px}
+.bar{height:10px;background:var(--line);border-radius:8px;overflow:hidden;margin-bottom:10px}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.speak{font-size:40px;background:var(--accent2);border:0;border-radius:50%;width:84px;height:84px;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.slots,.tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+.slot,.tile{width:44px;height:52px;border-radius:12px;font-size:26px;font-weight:700;display:flex;align-items:center;justify-content:center;text-transform:lowercase}
+.slot{border:2px dashed var(--muted);background:transparent;color:var(--ink)}
+.slot.f{border-style:solid;border-color:var(--accent);background:var(--card)}
+.tile{background:var(--card);border:2px solid var(--accent2);box-shadow:0 3px 0 var(--line)}
+.tile.used{opacity:.25;pointer-events:none}
+.slots.ok .slot{border-color:var(--ok);color:var(--ok)}
+.slots.bad .slot{border-color:var(--bad);color:var(--bad)}
+input{font:inherit;font-size:26px;width:100%;text-align:center;padding:12px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);text-transform:lowercase}
+.msg{min-height:28px;font-weight:700;font-size:18px;margin:6px 0}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.miss{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.miss span{background:var(--line);border-radius:10px;padding:4px 10px}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.blank{font-size:38px;font-weight:700;letter-spacing:3px;margin:14px 0}.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.opts .btn{font-size:24px;margin:0}</style></head><body><main id="app"></main>
+<script>
+const WORDS=["breathe","breeze","cheese","crease","freeze","grease","lease","leave","peace","please","sleeve","sneeze","squeeze","weave","wheeze"];
+const app=document.getElementById("app");
+let mode,queue,i,score,missed,tries,tiles,ans,locked;
+const shuf=a=>{a=[...a];for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
+let VOICE=null;function pickVoice(){try{const v=speechSynthesis.getVoices();VOICE=v.find(x=>/^en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}catch(e){}}
+try{speechSynthesis.onvoiceschanged=pickVoice;pickVoice()}catch(e){}
+document.addEventListener("click",()=>{try{const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}catch(e){}},{once:true});
+function say(w){try{const s=speechSynthesis;if(s.speaking||s.pending)s.cancel();s.resume();const u=new SpeechSynthesisUtterance(w);u.lang="en-US";if(VOICE)u.voice=VOICE;u.rate=.8;u.volume=1;s.speak(u)}catch(e){}}
+function home(){
+ app.innerHTML=`<div class="big">⛄</div><h1>Snowy Spelling Fun</h1><p class="sub">Long E vowel teams · 15 words · 15 words</p>
+ <div class="card"><button class="btn" style="background:#7b5cd6" onclick="start('learn')">📖 Learn the Words</button>
+ <button class="btn" onclick="start('scramble')">🔀 Unscramble the Word</button>
+ <button class="btn alt" onclick="start('listen')">👀 Peek &amp; Spell</button>
+ <button class="btn" style="background:#2e8b57" onclick="start('vowel')">✏️ Pick the Vowel Team</button>
+ <button class="btn ghost" onclick="start('mix')">🎲 Mix It Up</button></div>
+ <button class="btn ghost" onclick="hist()">📊 History</button><p class="sub">Tap 🔊 to hear each word. Turn your sound on!</p>`}
+function start(m){mode=m;queue=shuf(WORDS);i=0;score=0;missed=[];round()}
+function curMode(){return mode==="mix"?["scramble","listen","vowel"][i%3]:mode}
+function round(){
+ if(i>=queue.length)return end();
+ if(mode==="learn")return learn();const w=queue[i],m=curMode();tries=0;locked=false;ans=[];
+ let h=`<div class="top"><span>Word ${i+1}/${queue.length}</span><span>⭐ ${score}</span></div><div class="bar"><i style="width:${i/queue.length*100}%"></i></div>
+ <div class="card"><button class="speak" onclick="say('${w}')" aria-label="Hear the word">🔊</button>
+ <p class="sub">${m==="scramble"?"Tap the letters in the right order":m==="listen"?"Peek (or listen), then tap letters to spell the word (2 extra letters)":"Which vowel team completes the word?"}</p>`;
+ if(m==="scramble"||m==="listen"){
+  let t;do{t=shuf(w.split("").concat(m==="listen"?shuf("abcdefghijklmnopqrstuvwxyz".split("").filter(c=>!w.includes(c))).slice(0,2):[]))}while(m==="scramble"&&t.join("")===w);
+  tiles=t.map((c,k)=>({c,k,used:false}));
+  h+=(m==="listen"?`<button class="btn alt" id="peek" onclick="peek('${w}')">👀 Peek at the word</button>`:"")+`<div class="slots" id="slots"></div><div class="tiles" id="tiles"></div><button class="btn ghost" onclick="clearAns()">↩ Start over</button>`;
+ }else if(m==="vowel"){
+  const t=TEAM[w];
+  h+=`<div class="blank" id="blank">${w.replace(t,"_ _")}</div><div class="opts">${["ee","ea"].map(o=>`<button class="btn alt" onclick="team('${o}')">${o}</button>`).join("")}</div>`;
+ }else{
+  h+=`<input id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')checkTyped()"><button class="btn" onclick="checkTyped()">Check ✔</button>`;
+ }
+ h+=`<div class="msg" id="msg"></div></div><button class="btn ghost" onclick="home()">🏠 Quit</button>`;
+ app.innerHTML=h;
+ if(m==="scramble"||m==="listen")draw();else if(m==="vowel"){}app.scrollTop=0;
+ setTimeout(()=>say(w),250);
+}
+function draw(){
+ const w=queue[i],sl=document.getElementById("slots"),tl=document.getElementById("tiles");
+ if(!sl.children.length){
+  sl.innerHTML=w.split("").map((_,k)=>`<button class="slot" tabindex="-1" onclick="undo(${k})"></button>`).join("");
+  tl.innerHTML=tiles.map(t=>`<button class="tile" tabindex="-1" onclick="pick(${t.k})">${t.c}</button>`).join("");
+ }
+ [...sl.children].forEach((b,k)=>{const t=ans[k];b.textContent=t!==undefined?tiles[t].c:"";b.className="slot"+(t!==undefined?" f":"")});
+ [...tl.children].forEach((b,k)=>{b.className="tile"+(tiles[k].used?" used":"")});
+}
+document.addEventListener("mousedown",e=>{if(e.target.closest&&e.target.closest("button"))e.preventDefault()});
+function pick(k){if(locked||tiles[k].used)return;tiles[k].used=true;ans.push(k);draw();
+ if(ans.length===queue[i].length)finish(ans.map(x=>tiles[x].c).join(""))}
+function undo(k){if(locked||k>=ans.length)return;const rm=ans.splice(k);rm.forEach(x=>tiles[x].used=false);draw()}
+function clearAns(){if(locked)return;ans=[];tiles.forEach(t=>t.used=false);draw()}
+const TEAM={breathe:'ea',breeze:'ee',cheese:'ee',crease:'ea',freeze:'ee',grease:'ea',lease:'ea',leave:'ea',peace:'ea',please:'ea',sleeve:'ee',sneeze:'ee',squeeze:'ee',weave:'ea',wheeze:'ee'};
+function team(o){if(locked)return;const w=queue[i];if(o===TEAM[w]){const b=document.getElementById('blank');if(b)b.textContent=w}finish(o===TEAM[w]?w:'x')}
+function checkTyped(){if(locked)return;const v=document.getElementById("inp").value.trim().toLowerCase();if(v)finish(v)}
+function finish(g){
+ const w=queue[i],msg=document.getElementById("msg"),s=document.getElementById("slots");
+ if(g===w){locked=true;const pts=tries===0?1:0.5;score+=pts;
+  msg.className="msg ok";msg.textContent=["🎉 Yay! Super job!","⭐ Great job!","🌟 Perfect spelling!"][i%3];
+  if(s)s.className="slots ok";setTimeout(()=>{i++;round()},1200);
+ }else{tries++;msg.className="msg bad";
+  if(tries>=2){locked=true;missed.push(w);msg.textContent="The word is: "+w;
+   if(s){s.className="slots bad";}setTimeout(()=>{i++;round()},2200);
+  }else{msg.textContent="Not quite — try once more!";app.firstChild.classList.add("shake");setTimeout(()=>app.firstChild.classList.remove("shake"),400);
+   if(s){clearAns()}else{const inp=document.getElementById("inp");if(inp)inp.select()}}
+ }
+}
+const HK="spellHistory";let armed=false;
+function loadH(){try{return JSON.parse(localStorage.getItem(HK))||[]}catch(e){return[]}}
+function saveHist(){if(mode==="learn")return;try{const h=loadH();h.unshift({t:Date.now(),m:mode,c:queue.length-missed.length,n:queue.length,x:missed});localStorage.setItem(HK,JSON.stringify(h.slice(0,100)))}catch(e){}}
+function hist(){armed=false;const h=loadH(),names={scramble:"Unscramble",listen:"Peek & Spell",vowel:"Vowel Team",mix:"Mix It Up"},cnt={};
+ h.forEach(r=>r.x.forEach(w=>cnt[w]=(cnt[w]||0)+1));
+ const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ app.innerHTML=`<h1>📊 History</h1>`+(top.length?`<div class="card" style="min-height:0"><b>Most missed words</b><div class="miss" style="margin-top:10px">${top.map(([w,n])=>`<span>${w} ×${n}</span>`).join("")}</div></div>`:"")+(h.length?h.map(r=>`<div class="card" style="min-height:0;text-align:left"><b>${new Date(r.t).toLocaleString([],{dateStyle:"medium",timeStyle:"short"})}</b><br>${names[r.m]||r.m}: <b>${r.c} of ${r.n}</b> correct<br>${r.x.length?"Missed: "+r.x.join(", "):"No missed words 🎉"}</div>`).join(""):`<div class="card" style="min-height:0">No games yet. Play a game to see it here!</div>`)+(h.length?`<button class="btn ghost" id="clr" onclick="clearH()">Clear history</button>`:"")+`<button class="btn" onclick="home()">🏠 Back</button>`}
+function clearH(){const b=document.getElementById("clr");if(!armed){armed=true;b.textContent="Tap again to clear everything";return}try{localStorage.removeItem(HK)}catch(e){}hist()}
+function peek(w){const b=document.getElementById("peek");if(!b||b.disabled)return;b.textContent=w;b.disabled=true;setTimeout(()=>{b.textContent="👀 Peek at the word";b.disabled=false},2000)}
+function learn(){const w=queue[i],t=TEAM[w];
+ app.innerHTML=`<div class="top"><span>Word ${i+1}/${queue.length}</span><span></span></div><div class="bar"><i style="width:${i/queue.length*100}%"></i></div><div class="card"><button class="speak" onclick="say('${w}')" aria-label="Hear the word">🔊</button><div class="blank" style="font-size:52px">${w.replace(t,'<b style="color:var(--accent)">'+t+'</b>')}</div><p class="sub">This word uses <b>${t}</b> for the long e sound.</p></div><button class="btn" onclick="i++;round()">Next word ➜</button><button class="btn ghost" onclick="home()">🏠 Back</button>`;setTimeout(()=>say(w),250)}
+function end(){if(mode==="learn"){app.innerHTML=`<div class="big">📖</div><h1>Nice reading!</h1><p class="sub">Now try a game to practice.</p><button class="btn" onclick="home()">Pick a game</button>`;return}
+ saveHist();const pct=score/queue.length,rank=pct>.9?"🏆 Spelling Champion!":pct>.6?"🌟 Super Speller!":"⛄ Keep practicing!";
+ app.innerHTML=`<div class="big">${pct>.9?"🏆":"⛄"}</div><h1>${rank}</h1><p class="sub">You scored ${score} out of ${queue.length}</p>
+ ${missed.length?`<div class="card"><b>Words to practice</b><div class="miss" style="margin-top:10px">${missed.map(w=>`<span>${w}</span>`).join("")}</div></div>`:`<div class="card">No misses — amazing! 🎉</div>`}
+ <button class="btn" onclick="start(mode)">Play again</button><button class="btn ghost" onclick="home()">Main menu</button>`;
+}
+home();
+</script></body></html>
