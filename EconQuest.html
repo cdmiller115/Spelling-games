@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EconQuest</title>
+<meta name="claude:search" content="EconQuest is a study game for 8th grade social studies economics vocabulary. Players answer multiple-choice questions on terms like scarcity, supply, demand, tariffs and resources, earn points and streaks, and can flip flashcards. Looks like a bright arcade-style quiz.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#fff7e0;--ink:#1d2433;--card:#ffffff;--a:#1f7a5c;--b:#f2a900;--bad:#c8372d;--mut:#5d667a;--line:#1d2433}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171c28;--ink:#f4efe0;--card:#232a3b;--a:#43c59e;--b:#ffc933;--bad:#ff7066;--mut:#a5adc2;--line:#f4efe0}}
+:root[data-theme="dark"]{--bg:#171c28;--ink:#f4efe0;--card:#232a3b;--a:#43c59e;--b:#ffc933;--bad:#ff7066;--mut:#a5adc2;--line:#f4efe0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;min-height:100vh}
+main{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:2.6rem;margin:6px 0 4px;letter-spacing:-.02em}
+h2{font-family:Georgia,serif;margin:8px 0}
+p{line-height:1.5}
+.mut{color:var(--mut)}
+button{font:inherit;color:var(--ink);cursor:pointer}
+.btn{display:block;width:100%;padding:14px 16px;margin:10px 0;border:3px solid var(--line);border-radius:14px;background:var(--b);font-weight:700;font-size:1.05rem;box-shadow:0 4px 0 var(--line);text-align:center}
+.btn.alt{background:var(--card)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+button:focus-visible{outline:3px solid var(--a);outline-offset:3px}
+.hud{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:10px;gap:8px}
+.bar{height:10px;border:2px solid var(--line);border-radius:8px;background:var(--card);overflow:hidden;margin-bottom:14px}
+.bar i{display:block;height:100%;background:var(--a);width:0;transition:width .3s}
+.q{background:var(--card);border:3px solid var(--line);border-radius:16px;padding:16px;font-size:1.12rem;line-height:1.45;margin-bottom:12px}
+.q small{display:block;color:var(--mut);margin-bottom:6px;font-size:.85rem}
+.opt{display:block;width:100%;text-align:left;padding:12px 14px;margin:8px 0;border:2px solid var(--line);border-radius:12px;background:var(--card);font-size:1rem;line-height:1.35}
+.opt.good{background:var(--a);color:#fff;border-color:var(--a)}
+.opt.bad{background:var(--bad);color:#fff;border-color:var(--bad)}
+.opt[disabled]{cursor:default}
+.fb{min-height:1.5em;font-weight:700;margin:8px 0}
+.flash{perspective:900px;margin:12px 0}
+.card{min-height:200px;display:flex;align-items:center;justify-content:center;text-align:center;padding:22px;background:var(--card);border:3px solid var(--line);border-radius:18px;font-size:1.2rem;line-height:1.45;cursor:pointer;width:100%;box-shadow:0 5px 0 var(--line)}
+.card.back{background:var(--b);color:#1d2433}
+.miss{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:.95rem;line-height:1.4}
+.big{font-size:3rem;font-weight:800;margin:0}
+.hidden{display:none}
+.pop{animation:pop .3s}
+@keyframes pop{50%{transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+var T=[
+["Economics","The study of how people use limited resources to meet their wants and needs"],
+["Goods","Things you can buy that you can touch, like a new pair of shoes"],
+["Services","Activities or work performed for others"],
+["Producer","Someone who makes goods or provides services"],
+["Consumer","A person who buys or uses goods and services"],
+["Natural resource","Something found in nature that people use, like coal"],
+["Human resource","A person’s labor, knowledge, or skills used to produce goods and services"],
+["Capital resource","A tool, machine, or building used to make products, like a bulldozer used in construction"],
+["Scarcity","There are not enough resources to satisfy all wants"],
+["Trade-off","Giving up one thing to get something else"],
+["Supply","The amount of a good or service producers are willing and able to sell"],
+["Demand","The amount of a good or service consumers are willing and able to buy"],
+["Profit","The money remaining after business expenses are subtracted from revenue"],
+["Traditional economy","Economic decisions are based largely on customs and traditions"],
+["Command economy","An economy in which the government controls major economic decisions"],
+["Market economy","Buyers and sellers largely determine production and prices"],
+["Nonrenewable resources","Resources that cannot be replaced quickly on a human timescale"],
+["Renewable resource","A resource that can be replaced when properly managed, such as timber"],
+["Mineral resources","Naturally occurring geological materials used by people"],
+["Rock salt","Solid deposits of naturally occurring salt found underground"],
+["Brine","Water containing a high concentration of dissolved salt"],
+["Biological resources","Resources that come from living or once-living organisms"],
+["Industry","A group of businesses involved in producing similar goods or services"],
+["Conservation","Protecting and carefully managing natural resources"],
+["Subsistence farmer","A farmer who grows crops mainly to feed their family"],
+["Cash crop","A crop grown primarily to be sold for money"],
+["Bituminous","A common type of coal used for fuel and industrial purposes"],
+["Raw material","A basic material used to make other products"],
+["Commerce","The buying, selling, and exchange of goods and services"],
+["Wants vs. needs","Needs are necessary for survival, while wants are things we would like to have"],
+["Imports vs. exports","Imports are goods brought into a country from another country, while exports are goods sent to another country to be sold"],
+["Tariff","A tax placed on goods imported from another country"],
+["Interest","Money paid for borrowing money or earned from certain savings"],
+["Invest","To use money or resources with the goal of earning a future return"],
+["Income taxes","Taxes collected by the government based on money people or businesses earn"]
+];
+var app=document.getElementById("app"),best=0;
+try{best=+localStorage.getItem("eq-best")||0}catch(e){}
+function sh(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function home(){
+app.innerHTML='<h1>EconQuest</h1><p class="mut">Test your economics vocabulary. Answer all 35 questions from the study guide and build a streak.</p>'+
+'<button class="btn" id="p">Play the quiz</button><button class="btn alt" id="f">Study with flashcards</button>'+
+'<p class="mut">Best score: <b>'+best+'</b></p>';
+document.getElementById("p").onclick=function(){play()};document.getElementById("f").onclick=flash;
+}
+var S;
+function play(list){S={qs:sh(list||T),i:0,score:0,right:0,streak:0,miss:[],top:0};ask()}
+function ask(){
+var t=S.qs[S.i],rev=Math.random()<.35,others=sh(T.filter(function(x){return x!==t})).slice(0,3),opts=sh(others.concat([t]));
+var hearts="";for(var h=0;h<3;h++)hearts+=h<S.hearts?"❤️":"🖤";
+app.innerHTML='<div class="hud"><span>Question '+(S.i+1)+' of '+S.qs.length+'</span><span>✅ '+S.right+'</span><span>⭐ '+S.score+'</span></div>'+
+'<div class="bar"><i style="width:'+(S.i/S.qs.length*100)+'%"></i></div>'+
+'<div class="q pop"><small>'+(rev?'What does this term mean?':'Which term matches this?')+(S.streak>1?' 🔥 Streak '+S.streak:'')+'</small>'+esc(rev?t[0]:t[1])+'</div><div id="o"></div><div class="fb" id="fb"></div><div id="nx"></div>';
+var box=document.getElementById("o");
+opts.forEach(function(o){
+var b=document.createElement("button");b.className="opt";b.textContent=rev?o[1]:o[0];
+b.onclick=function(){pick(b,o===t,box,t,rev,opts)};box.appendChild(b)});
+}
+function pick(b,ok,box,t,rev,opts){
+var bs=box.children;
+for(var k=0;k<bs.length;k++){bs[k].disabled=true;if(opts[k]===t)bs[k].className="opt good"}
+var fb=document.getElementById("fb");
+if(ok){S.right++;S.streak++;S.top=Math.max(S.top,S.streak);var pts=10+Math.min(S.streak-1,5)*2;S.score+=pts;fb.style.color="var(--a)";fb.textContent="Correct! +"+pts}
+else{b.className="opt bad";S.streak=0;S.miss.push(t);fb.style.color="var(--bad)";fb.textContent=t[0]+": "+t[1]}
+var n=document.createElement("button");n.className="btn";
+var over=S.i>=S.qs.length-1;n.textContent=over?"See results":"Next question";
+n.onclick=function(){if(over)end();else{S.i++;ask()}};document.getElementById("nx").appendChild(n);n.focus();
+}
+function end(){
+var n=S.qs.length,pct=S.right/n,rank=pct>=.9?"Economics Expert":pct>=.75?"Market Master":pct>=.5?"Smart Shopper":"Rookie Producer";
+if(S.score>best){best=S.score;try{localStorage.setItem("eq-best",best)}catch(e){}}
+var m=S.miss.map(function(t){return'<div class="miss"><b>'+esc(t[0])+'</b><br>'+esc(t[1])+'</div>'}).join("");
+app.innerHTML='<h2>Round complete!</h2><p class="big">'+S.right+' / '+n+'</p><p><b>'+rank+'</b><br><span class="mut">Score: '+S.score+'. Best streak: '+S.top+'. Best score: '+best+'.</span></p>'+
+(m?'<h2>Review these terms</h2>'+m:'<p>Perfect round. No misses!</p>')+
+(S.miss.length?'<button class="btn" id="r">Practice missed terms</button>':'')+'<button class="btn alt" id="a">Play all 35 again</button><button class="btn alt" id="h">Home</button>';
+var miss=S.miss;if(miss.length)document.getElementById("r").onclick=function(){play(miss)};document.getElementById("a").onclick=function(){play()};document.getElementById("h").onclick=home;
+}
+function flash(){
+var d=sh(T),i=0,back=false;
+function draw(){
+var t=d[i];
+app.innerHTML='<div class="hud"><span>Card '+(i+1)+' of '+d.length+'</span><button class="opt" id="h" style="width:auto;margin:0">Home</button></div>'+
+'<div class="bar"><i style="width:'+((i+1)/d.length*100)+'%"></i></div>'+
+'<p class="mut">Tap the card to flip it.</p><div class="flash"><button class="card'+(back?' back':'')+'" id="c">'+esc(back?t[1]:t[0])+'</button></div>'+
+'<button class="btn" id="n">Next card</button><button class="btn alt" id="pv">Previous card</button>';
+document.getElementById("c").onclick=function(){back=!back;draw()};
+document.getElementById("n").onclick=function(){i=(i+1)%d.length;back=false;draw()};
+document.getElementById("pv").onclick=function(){i=(i-1+d.length)%d.length;back=false;draw()};
+document.getElementById("h").onclick=home;
+}
+draw();
+}
+home();
+</script>
+</body>
+</html>
